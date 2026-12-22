@@ -1,108 +1,84 @@
-![OpenWrt logo](include/logo.png)
+# GL-SFT1200 (Opal) — Minimal OpenWrt 25.12
 
-OpenWrt Project is a Linux operating system targeting embedded devices. Instead
-of trying to create a single, static firmware, OpenWrt provides a fully
-writable filesystem with package management. This frees you from the
-application selection and configuration provided by the vendor and allows you
-to customize the device through the use of packages to suit any application.
-For developers, OpenWrt is the framework to build an application without having
-to build a complete firmware around it; for users this means the ability for
-full customization, to use the device in ways never envisioned.
+Minimal OpenWrt `25.12` (Linux `6.12.112`) firmware for the **GL.iNet GL-SFT1200 (Opal)**.
+It includes Wi-Fi, a WireGuard client, safe defaults, and easy restore to stock firmware.
 
-Sunshine!
+> This is not official OpenWrt. It builds on [`kjansik/openwrt-for-sft1200`](https://codeberg.org/kjansik/openwrt-for-sft1200). See [CREDITS.md](CREDITS.md).
 
-## Download
+## Hardware
+- **CPU:** SiFlower SF19A2890 (`mipsel`, 128 MiB RAM)
+- **Flash:** 128 MiB SPI-NAND (UBI rootfs)
+- **Switch:** MaxLinear GSW140 or GSW150 (DSA, auto-detect)
+- **HW-NAT:** GMAC offload for IPv4 TCP/UDP and PPPoE TCP
+- **Wi-Fi:** 2.4 GHz and 5 GHz (`kmod-sf_smac`, `wpad-basic-mbedtls`)
+- **Other:** USB 2.0, blue/white LEDs, reset button, side switch
 
-Built firmware images are available for many architectures and come with a
-package selection to be used as WiFi home router. To quickly find a factory
-image usable to migrate from a vendor stock firmware to OpenWrt, try the
-*Firmware Selector*.
+## What Is Included
+- `luci` + `luci-ssl` (HTTPS web UI) + `luci-app-firewall`
+- `kmod-wireguard`, `wireguard-tools`, `luci-proto-wireguard`
+- `ca-bundle`
+- `kmod-dsa-mxl-gsw1xx`, `kmod-phy-sf19a2890-usb`, `kmod-usb-dwc2`, `kmod-sf_smac`, `wpad-basic-mbedtls`, `iw`
+- No extra apps (`travelmate`, Samba, extra themes, extra languages, or Wi-Fi debug memory tracking).
 
-* [OpenWrt Firmware Selector](https://firmware-selector.openwrt.org/)
+## Safe Defaults
+- Wi-Fi starts **off** until you set a WPA2 or WPA3 password.
+- SSH accepts connections on **LAN only**.
+- Web UI forces **HTTPS** and blocks non-LAN requests.
+- Firewall turns on SYN flood protection and drops invalid packets.
+- Firewall sets WAN input to `REJECT` and WAN forward to `DROP`.
+- `u-boot`, `u-boot-env`, and `factory` partitions are **read-only** in DTS.
+- No personal keys or passwords are in this repo.
 
-If your device is supported, please follow the **Info** link to see install
-instructions or consult the support resources listed below.
+## Build
+Use Linux (Ubuntu 24.04 recommended, case-sensitive disk, 30 GiB free space).
 
-## 
-
-An advanced user may require additional or specific package. (Toolchain, SDK, ...) For everything else than simple firmware download, try the wiki download page:
-
-* [OpenWrt Wiki Download](https://openwrt.org/downloads)
-
-## Development
-
-To build your own firmware you need a GNU/Linux, BSD or macOS system (case
-sensitive filesystem required). Cygwin is unsupported because of the lack of a
-case sensitive file system.
-
-### Requirements
-
-You need the following tools to compile OpenWrt, the package names vary between
-distributions. A complete list with distribution specific packages is found in
-the [Build System Setup](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem)
-documentation.
-
-```
-binutils bzip2 diff find flex gawk gcc-6+ getopt grep install libc-dev libz-dev
-make4.1+ perl python3.7+ rsync subversion unzip which
+```bash
+git clone https://github.com/falcon386/GL-SFT1200-Opal-OpenWRT-25.12.git
+cd GL-SFT1200-Opal-OpenWRT-25.12
+./scripts/build-sft1200.sh
 ```
 
-### Quickstart
+Output files are in `bin/targets/siflower/sf19a2890/`:
+- `openwrt-siflower-sf19a2890-glinet_gl-sft1200-squashfs-factory.img` — flash from stock or U-Boot recovery.
+- `openwrt-siflower-sf19a2890-glinet_gl-sft1200-squashfs-sysupgrade.tar` — upgrade from OpenWrt.
 
-1. Run `./scripts/feeds update -a` to obtain all the latest package definitions
-   defined in feeds.conf / feeds.conf.default
+## Back Up Before First Flash
+Run these commands while on stock GL.iNet firmware with SSH on. Keep the files safe. Do not commit them to Git.
 
-2. Run `./scripts/feeds install -a` to install symlinks for all obtained
-   packages into package/feeds/
+```bash
+ssh root@192.168.8.1 "cat /dev/mtd0" > mtd0_spl-loader.bin
+ssh root@192.168.8.1 "cat /dev/mtd1" > mtd1_u-boot.bin
+ssh root@192.168.8.1 "cat /dev/mtd2" > mtd2_u-boot-env.bin
+ssh root@192.168.8.1 "cat /dev/mtd3" > mtd3_factory.bin
+ssh root@192.168.8.1 "cat /dev/mtd7" > mtd7_log.bin
+sha256sum mtd*.bin > SHA256SUMS
+```
 
-3. Run `make menuconfig` to select your preferred configuration for the
-   toolchain, target system & firmware packages.
+## Flash OpenWrt (U-Boot Recovery)
+1. Turn off the router. Connect your computer to a **LAN** port.
+2. Set your computer IP to `192.168.1.2` with mask `255.255.255.0`.
+3. Hold the **Reset** button. Turn on the router.
+4. Wait 5–6 seconds until the LED blinks fast. Release **Reset**.
+5. Open `http://192.168.1.1/` in a browser.
+6. Upload `openwrt-siflower-sf19a2890-glinet_gl-sft1200-squashfs-factory.img`.
+7. Wait 3 minutes for the router to restart.
+8. Set your computer back to DHCP.
+9. Open `https://192.168.1.1/` and accept the local certificate.
 
-4. Run `make` to build your firmware. This will download all sources, build the
-   cross-compile toolchain and then cross-compile the GNU/Linux kernel & all chosen
-   applications for your target system.
+## Restore Stock GL.iNet Firmware
+1. Follow steps 1–5 in **Flash OpenWrt (U-Boot Recovery)**.
+2. Upload an official GL.iNet SFT1200 `.img` file.
+3. Wait 3 minutes for the router to restart.
+4. Set your computer back to DHCP. Open `http://192.168.8.1/`.
 
-### Related Repositories
+## First-Boot Setup
+1. Set a root password under **System → Administration**.
+2. Add your SSH public key under **System → Administration → SSH-Keys**.
+3. Open **Network → Wireless**. Set your country code, pick WPA2 or WPA3, set a strong password, and enable each radio.
+4. Open **Network → Interfaces**. Add a **WireGuard VPN** interface, import your config, and assign it to a `wg` firewall zone with masquerading on.
 
-The main repository uses multiple sub-repositories to manage packages of
-different categories. All packages are installed via the OpenWrt package
-manager called `opkg`. If you're looking to develop the web interface or port
-packages to OpenWrt, please find the fitting repository below.
-
-* [LuCI Web Interface](https://github.com/openwrt/luci): Modern and modular
-  interface to control the device via a web browser.
-
-* [OpenWrt Packages](https://github.com/openwrt/packages): Community repository
-  of ported packages.
-
-* [OpenWrt Routing](https://github.com/openwrt/routing): Packages specifically
-  focused on (mesh) routing.
-
-* [OpenWrt Video](https://github.com/openwrt/video): Packages specifically
-  focused on display servers and clients (Xorg and Wayland).
-
-## Support Information
-
-For a list of supported devices see the [OpenWrt Hardware Database](https://openwrt.org/supported_devices)
-
-### Documentation
-
-* [Quick Start Guide](https://openwrt.org/docs/guide-quick-start/start)
-* [User Guide](https://openwrt.org/docs/guide-user/start)
-* [Developer Documentation](https://openwrt.org/docs/guide-developer/start)
-* [Technical Reference](https://openwrt.org/docs/techref/start)
-
-### Support Community
-
-* [Forum](https://forum.openwrt.org): For usage, projects, discussions and hardware advise.
-* [Support Chat](https://webchat.oftc.net/#openwrt): Channel `#openwrt` on **oftc.net**.
-
-### Developer Community
-
-* [Bug Reports](https://bugs.openwrt.org): Report bugs in OpenWrt
-* [Dev Mailing List](https://lists.openwrt.org/mailman/listinfo/openwrt-devel): Send patches
-* [Dev Chat](https://webchat.oftc.net/#openwrt-devel): Channel `#openwrt-devel` on **oftc.net**.
+## Docs Rule
+Keep all docs, comments, and descriptions short, simple, and plain (about 80% ASD-STE100 style).
 
 ## License
-
-OpenWrt is licensed under GPL-2.0
+OpenWrt is licensed under `GPL-2.0-only`. See [CREDITS.md](CREDITS.md) and [LICENSES/](LICENSES/).

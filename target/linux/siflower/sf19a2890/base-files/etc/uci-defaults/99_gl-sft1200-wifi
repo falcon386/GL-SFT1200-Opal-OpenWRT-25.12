@@ -2,13 +2,15 @@
 
 case "$(board_name)" in
 glinet,gl-sft1200)
+	# Make default radio config. Keep Wi-Fi off until user sets a password.
 	/sbin/wifi config
 	for radio in radio0 radio1; do
 		uci -q get wireless.$radio >/dev/null || continue
-		uci set wireless.$radio.disabled='0'
-		uci set wireless.default_$radio.disabled='0'
-		uci set wireless.default_$radio.ssid='OpenWrt'
-		uci set wireless.default_$radio.encryption='none'
+		uci set wireless.$radio.disabled="1"
+		if uci -q get wireless.default_$radio >/dev/null; then
+			uci set wireless.default_$radio.disabled="1"
+			uci delete wireless.default_$radio.encryption 2>/dev/null || true
+		fi
 	done
 	uci commit wireless
 	;;

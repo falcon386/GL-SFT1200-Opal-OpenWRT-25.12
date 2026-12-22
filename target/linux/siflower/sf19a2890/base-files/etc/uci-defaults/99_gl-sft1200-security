@@ -1,0 +1,35 @@
+. /lib/functions.sh
+
+case "$(board_name)" in
+glinet,gl-sft1200)
+	# Allow SSH on LAN only.
+	if uci -q get dropbear.@dropbear[0] >/dev/null; then
+		uci set dropbear.@dropbear[0].Interface="lan"
+		uci commit dropbear
+	fi
+
+	# Use HTTPS redirect and block non-LAN web requests.
+	if uci -q get uhttpd.main >/dev/null; then
+		uci set uhttpd.main.redirect_https="1"
+		uci set uhttpd.main.rfc1918_filter="1"
+		uci commit uhttpd
+	fi
+
+	# Turn on SYN flood limit, drop bad packets, and block WAN input.
+	if uci -q get firewall.@defaults[0] >/dev/null; then
+		uci set firewall.@defaults[0].synflood_protect="1"
+		uci set firewall.@defaults[0].drop_invalid="1"
+		i=0
+		while uci -q get firewall.@zone[$i] >/dev/null; do
+			if [ "$(uci -q get firewall.@zone[$i].name)" = "wan" ]; then
+				uci set firewall.@zone[$i].input="REJECT"
+				uci set firewall.@zone[$i].forward="DROP"
+			fi
+			i=$((i + 1))
+		done
+		uci commit firewall
+	fi
+	;;
+esac
+
+exit 0
