@@ -215,7 +215,6 @@ static struct ieee80211_supported_band siwifi_band_2GHz = {
     .bitrates = siwifi_ratetable,
     .n_bitrates = ARRAY_SIZE(siwifi_ratetable),
     .ht_cap = SIWIFI_HT_CAPABILITIES,
-    .vht_cap = SIWIFI_VHT_CAPABILITIES,
 #if MY_LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
     .iftype_data = &siwifi_he_capa,
     .n_iftype_data = 1,

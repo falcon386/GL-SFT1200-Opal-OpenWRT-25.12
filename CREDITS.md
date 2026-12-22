@@ -23,6 +23,9 @@ We keep the full upstream Git history.
 ## Upstream OpenWrt Contributors
 - OpenWrt Siflower (`target/linux/siflower`) and `mxl-gsw1xx` DSA authors, including Daniel Golle (`dangowrt`) and Chuanhong Guo. See Git history and patch files for full names.
 
+## Bundled Theme
+- **Jerrykuku** — [`luci-theme-argon`](https://github.com/jerrykuku/luci-theme-argon) `v2.4.8` (Apache-2.0 / MIT). Included as the default LuCI theme.
+
 ## Vendor Code, Blobs, and Reference
 - **Siflower** — [`Siflower/1806_SDK`](https://github.com/Siflower/1806_SDK). Original source for `sf_smac` and the `sf1688_*_fmac.bin` / RF binary blobs. Upstream notes these blobs have no explicit FOSS license file. We keep them unchanged.
 - **GL.iNet** — GL-SFT1200 hardware and stock firmware (`4.8.3` / `4.8.5`). Used only as a read-only reference for flash layout and `read-only` partition flags.
@@ -36,5 +39,6 @@ We keep the full upstream Git history.
   - `SFUMAC_WIFI_ATE_TOOLS` stays on because `siwifi_tx.c` needs `ate_env`.
 - Set default LAN IP to `192.168.8.1` when still at stock `192.168.1.1`.
 - Added generic side-switch WireGuard toggle (`vpn-switch-apply`, `BTN_0`, `vpn-switch` init).
-- Turned off 2.4 GHz VHT in `sf_smac` (`lb_mod_param.vht_on = false`) to fix LMAC `mode (4)` TX drops.
+- Blocked 2.4 GHz VHT in `sf_smac` (`siwifi_mpw0.c`, `siwifi_main.c`, `siwifi_msg_tx.c`, `siwifi_msg_rx.c`) to stop LMAC `mode (4)` TX drops.
+- Bundled `luci-theme-argon` `v2.4.8` as the default LuCI theme.
 - Rewrote `README.md` and `CREDITS.md` in short, plain English.

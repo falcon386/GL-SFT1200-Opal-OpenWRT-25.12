@@ -676,7 +676,8 @@ static inline int siwifi_rx_sm_repeater_status_ind(struct siwifi_hw *siwifi_hw,
     return 0;
 }
 static inline void siwifi_fill_station_parameters(const u8 *ies, size_t ies_len,
-                                                struct station_parameters *params)
+                                                struct station_parameters *params,
+                                                bool vht_on)
 {
     const u8 *supp_rates_ie;
     const u8 *ext_supp_rates_ie;
@@ -705,9 +706,11 @@ static inline void siwifi_fill_station_parameters(const u8 *ies, size_t ies_len,
     if (ht_capa_ie) {
         params->link_sta_params.ht_capa = (const struct ieee80211_ht_cap *)(ht_capa_ie + 2);
     }
-    vht_capa_ie = cfg80211_find_ie(WLAN_EID_VHT_CAPABILITY, ies, ies_len);
-    if (vht_capa_ie) {
-        params->link_sta_params.vht_capa = (const struct ieee80211_vht_cap *)(vht_capa_ie + 2);
+    if (vht_on) {
+        vht_capa_ie = cfg80211_find_ie(WLAN_EID_VHT_CAPABILITY, ies, ies_len);
+        if (vht_capa_ie) {
+            params->link_sta_params.vht_capa = (const struct ieee80211_vht_cap *)(vht_capa_ie + 2);
+        }
     }
 }
 struct station_parameters *siwifi_rebuild_sta_params(struct station_parameters *parameters);
@@ -758,7 +761,7 @@ static inline int siwifi_rx_sm_connect_ind(struct siwifi_hw *siwifi_hw,
         sta->center_freq1 = ind->center_freq1;
         sta->center_freq2 = ind->center_freq2;
         memset(&params, 0, sizeof(struct station_parameters));
-        siwifi_fill_station_parameters(rsp_ie, ind->assoc_rsp_ie_len, &params);
+        siwifi_fill_station_parameters(rsp_ie, ind->assoc_rsp_ie_len, &params, siwifi_hw->mod_params->vht_on);
         sta->rec_info.params = siwifi_rebuild_sta_params(&params);
         sta->ht = params.link_sta_params.ht_capa ? 1 : 0;
         sta->vht = params.link_sta_params.vht_capa ? 1 : 0;

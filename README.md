@@ -14,7 +14,7 @@ It includes Wi-Fi, a WireGuard client, safe defaults, and easy restore to stock 
 - **Other:** USB 2.0, blue/white LEDs, reset button, side switch
 
 ## What Is Included
-- `luci` + `luci-ssl` (HTTPS web UI) + `luci-app-firewall`
+- `luci` + `luci-ssl` (HTTPS web UI) + `luci-theme-argon` (default theme) + `luci-app-firewall`
 - `kmod-wireguard`, `wireguard-tools`, `luci-proto-wireguard`
 - `ca-bundle`
 - `kmod-dsa-mxl-gsw1xx`, `kmod-phy-sf19a2890-usb`, `kmod-usb-dwc2`, `kmod-sf_smac`, `wpad-basic-mbedtls`, `iw`

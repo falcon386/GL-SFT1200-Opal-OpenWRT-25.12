@@ -895,7 +895,7 @@ int siwifi_send_me_config_req(struct siwifi_hw *siwifi_hw)
     if (!req)
         return -ENOMEM;
     req->ht_supp = ht_cap->ht_supported;
-    req->vht_supp = vht_cap ? vht_cap->vht_supported : 0;
+    req->vht_supp = (siwifi_hw->mod_params->vht_on && vht_cap && vht_cap->vht_supported) ? 1 : 0;
     req->ht_cap.ht_capa_info = cpu_to_le16(ht_cap->cap);
     req->ht_cap.a_mpdu_param = ht_cap->ampdu_factor |
                                      (ht_cap->ampdu_density <<
@@ -906,11 +906,13 @@ int siwifi_send_me_config_req(struct siwifi_hw *siwifi_hw)
     req->ht_cap.tx_beamforming_capa = 0;
     req->ht_cap.asel_capa = 0;
     if (vht_cap) {
-        req->vht_cap.vht_capa_info = cpu_to_le32(vht_cap->cap);
-        req->vht_cap.rx_highest = cpu_to_le16(vht_cap->vht_mcs.rx_highest);
-        req->vht_cap.rx_mcs_map = cpu_to_le16(vht_cap->vht_mcs.rx_mcs_map);
-        req->vht_cap.tx_highest = cpu_to_le16(vht_cap->vht_mcs.tx_highest);
-        req->vht_cap.tx_mcs_map = cpu_to_le16(vht_cap->vht_mcs.tx_mcs_map);
+        if (req->vht_supp) {
+            req->vht_cap.vht_capa_info = cpu_to_le32(vht_cap->cap);
+            req->vht_cap.rx_highest = cpu_to_le16(vht_cap->vht_mcs.rx_highest);
+            req->vht_cap.rx_mcs_map = cpu_to_le16(vht_cap->vht_mcs.rx_mcs_map);
+            req->vht_cap.tx_highest = cpu_to_le16(vht_cap->vht_mcs.tx_highest);
+            req->vht_cap.tx_mcs_map = cpu_to_le16(vht_cap->vht_mcs.tx_mcs_map);
+        }
 #if MY_LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
         if (wiphy->bands[NL80211_BAND_5GHZ] && wiphy->bands[NL80211_BAND_5GHZ]->iftype_data != NULL) {
             he_cap = &wiphy->bands[NL80211_BAND_5GHZ]->iftype_data->he_cap;
@@ -1023,7 +1025,7 @@ int siwifi_send_me_sta_add(struct siwifi_hw *siwifi_hw, struct station_parameter
         req->ht_cap.tx_beamforming_capa = cpu_to_le32(ht_capa->tx_BF_cap_info);
         req->ht_cap.asel_capa = ht_capa->antenna_selection_info;
     }
-    if (params->link_sta_params.vht_capa) {
+    if (siwifi_hw->mod_params->vht_on && params->link_sta_params.vht_capa) {
         const struct ieee80211_vht_cap *vht_capa = params->link_sta_params.vht_capa;
         req->flags |= STA_VHT_CAPA;
         req->vht_cap.vht_capa_info = cpu_to_le32(vht_capa->vht_cap_info);
