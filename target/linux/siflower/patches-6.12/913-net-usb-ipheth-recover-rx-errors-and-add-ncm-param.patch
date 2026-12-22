@@ -1,0 +1,126 @@
+From: OpalWRT <opalwrt@local>
+Subject: [PATCH] net: usb: ipheth: recover RX errors and make NCM optional
+
+The SF19A2890 DWC2 controller has a 65535-byte max transfer size, while
+ipheth enables 65536-byte NCM RX buffers by default. Also, ipheth stops
+resubmitting RX URBs after a single -EPROTO error, which leaves RX dead
+until the interface is bounced.
+
+Add an enable_ncm module parameter (default false) to stay in legacy
+RX mode unless requested, and schedule RX resubmission (with clear-halt
+on -EPIPE) from carrier_work when RX URBs fail or fail to resubmit.
+
+--- a/drivers/net/usb/ipheth.c
++++ b/drivers/net/usb/ipheth.c
+@@ -93,6 +93,10 @@
+ #define IPHETH_CARRIER_CHECK_TIMEOUT round_jiffies_relative(1 * HZ)
+ #define IPHETH_CARRIER_ON       0x04
+ 
++static bool enable_ncm;
++module_param(enable_ncm, bool, 0644);
++MODULE_PARM_DESC(enable_ncm, "Enable NCM RX mode (default: false)");
++
+ static const struct usb_device_id ipheth_table[] = {
+ 	{ USB_VENDOR_AND_INTERFACE_INFO(USB_VENDOR_APPLE, IPHETH_USBINTF_CLASS,
+ 					IPHETH_USBINTF_SUBCLASS,
+@@ -114,6 +118,8 @@ struct ipheth_device {
+ 	u8 bulk_out;
+ 	struct delayed_work carrier_work;
+ 	bool confirmed_pairing;
++	bool rx_need_resubmit;
++	bool rx_ep_halted;
+ 	int (*rcvbulk_callback)(struct urb *urb);
+ 	size_t rx_buf_len;
+ };
+@@ -297,13 +303,18 @@ static void ipheth_rcvbulk_callback(struct urb *urb)
+ 	case -ENOENT:
+ 	case -ECONNRESET:
+ 	case -ESHUTDOWN:
+-	case -EPROTO:
+ 		return;
+ 	case 0:
+ 		break;
++	case -EPIPE:
++		WRITE_ONCE(dev->rx_ep_halted, true);
++		fallthrough;
+ 	default:
+-		dev_err(&dev->intf->dev, "%s: urb status: %d\n",
+-			__func__, status);
++		dev_err_ratelimited(&dev->intf->dev, "%s: rx urb status: %d\n",
++				    __func__, status);
++		dev->net->stats.rx_errors++;
++		WRITE_ONCE(dev->rx_need_resubmit, true);
++		schedule_delayed_work(&dev->carrier_work, msecs_to_jiffies(100));
+ 		return;
+ 	}
+ 
+@@ -333,7 +344,11 @@ static void ipheth_rcvbulk_callback(struct urb *urb)
+ 
+ rx_submit:
+ 	dev->confirmed_pairing = true;
+-	ipheth_rx_submit(dev, GFP_ATOMIC);
++	if (ipheth_rx_submit(dev, GFP_ATOMIC)) {
++		WRITE_ONCE(dev->rx_need_resubmit, true);
++		schedule_delayed_work(&dev->carrier_work,
++				      msecs_to_jiffies(100));
++	}
+ }
+ 
+ static void ipheth_sndbulk_callback(struct urb *urb)
+@@ -398,8 +413,20 @@ static void ipheth_carrier_check_work(struct work_struct *work)
+ {
+ 	struct ipheth_device *dev = container_of(work, struct ipheth_device,
+ 						 carrier_work.work);
++	int retval;
+ 
+-	ipheth_carrier_set(dev);
++	retval = ipheth_carrier_set(dev);
++	if (!retval && READ_ONCE(dev->rx_need_resubmit) &&
++	    netif_running(dev->net)) {
++		if (READ_ONCE(dev->rx_ep_halted)) {
++			WRITE_ONCE(dev->rx_ep_halted, false);
++			usb_clear_halt(dev->udev,
++				       usb_rcvbulkpipe(dev->udev, dev->bulk_in));
++		}
++		WRITE_ONCE(dev->rx_need_resubmit, false);
++		if (ipheth_rx_submit(dev, GFP_KERNEL))
++			WRITE_ONCE(dev->rx_need_resubmit, true);
++	}
+ 	schedule_delayed_work(&dev->carrier_work, IPHETH_CARRIER_CHECK_TIMEOUT);
+ }
+ 
+@@ -486,6 +513,8 @@ static int ipheth_open(struct net_device *net)
+ 	if (retval)
+ 		return retval;
+ 
++	WRITE_ONCE(dev->rx_need_resubmit, false);
++	WRITE_ONCE(dev->rx_ep_halted, false);
+ 	retval = ipheth_rx_submit(dev, GFP_KERNEL);
+ 	if (retval)
+ 		return retval;
+@@ -505,6 +534,8 @@ static int ipheth_close(struct net_device *net)
+ 	 * it, so that such a schedule_delayed_work() is a no-op.
+ 	 */
+ 	disable_delayed_work_sync(&dev->carrier_work);
++	WRITE_ONCE(dev->rx_need_resubmit, false);
++	WRITE_ONCE(dev->rx_ep_halted, false);
+ 	return 0;
+ }
+ 
+@@ -631,10 +662,12 @@ static int ipheth_probe(struct usb_interface *intf,
+ 	if (retval)
+ 		goto err_get_macaddr;
+ 
+-	retval = ipheth_enable_ncm(dev);
+-	if (!retval) {
+-		dev->rx_buf_len = IPHETH_RX_BUF_SIZE_NCM;
+-		dev->rcvbulk_callback = ipheth_rcvbulk_callback_ncm;
++	if (enable_ncm) {
++		retval = ipheth_enable_ncm(dev);
++		if (!retval) {
++			dev->rx_buf_len = IPHETH_RX_BUF_SIZE_NCM;
++			dev->rcvbulk_callback = ipheth_rcvbulk_callback_ncm;
++		}
+ 	}
+ 
+ 	INIT_DELAYED_WORK(&dev->carrier_work, ipheth_carrier_check_work);
