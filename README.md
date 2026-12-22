@@ -30,6 +30,8 @@ It includes Wi-Fi, a WireGuard client, safe defaults, and easy restore to stock 
 - No personal keys or passwords are in this repo.
 
 ## Build
+> Note: This process is generally safe, but you use it at your own risk. The author takes no responsibility for any damage or bricked devices.
+
 Use Linux (Ubuntu 24.04 recommended, case-sensitive disk, 30 GiB free space).
 
 ```bash
