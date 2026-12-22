@@ -29,6 +29,15 @@ glinet,gl-sft1200)
 		uci set network.iphone.metric="30"
 		net_changed=1
 	fi
+
+	# Add Android / USB Ethernet backup WAN (metric 30) if missing.
+	if ! uci -q get network.usbwan >/dev/null; then
+		uci set network.usbwan=interface
+		uci set network.usbwan.proto="dhcp"
+		uci set network.usbwan.device="usb0"
+		uci set network.usbwan.metric="30"
+		net_changed=1
+	fi
 	[ "$net_changed" = "1" ] && uci commit network
 
 	# Comment out the missing upstream siflower target feed so apk update has no 404.
@@ -56,6 +65,38 @@ glinet,gl-sft1200)
 		fi
 	fi
 
+	# Enable encrypted DNS (DoH) over IPv4 by default.
+	if uci -q get https-dns-proxy.config >/dev/null; then
+		if [ "$(uci -q get https-dns-proxy.config.force_ip_family)" = "auto" ]; then
+			uci set https-dns-proxy.config.force_ip_family="ipv4"
+			uci commit https-dns-proxy
+		fi
+		/etc/init.d/https-dns-proxy enable 2>/dev/null || true
+	fi
+
+	# Enable light adblock-fast with two small lists if still disabled.
+	if uci -q get adblock-fast.config >/dev/null; then
+		if [ "$(uci -q get adblock-fast.config.enabled)" = "0" ]; then
+			uci set adblock-fast.config.enabled="1"
+			uci set adblock-fast.config.download_allow_insecure="0"
+			uci set adblock-fast.config.force_dns="0"
+			uci set adblock-fast.config.parallel_downloads="2"
+			uci set adblock-fast.config.compressed_cache="0"
+			j=0
+			while uci -q get adblock-fast.@file_url[$j] >/dev/null; do
+				name="$(uci -q get adblock-fast.@file_url[$j].name)"
+				case "$name" in
+					"AdAway - Hosts"|"Yoyo.org - Hosts")
+						uci set adblock-fast.@file_url[$j].enabled="1"
+						;;
+				esac
+				j=$((j + 1))
+			done
+			uci commit adblock-fast
+			/etc/init.d/adblock-fast enable 2>/dev/null || true
+		fi
+	fi
+
 	# Allow SSH on LAN only.
 	if uci -q get dropbear.@dropbear[0] >/dev/null; then
 		uci set dropbear.@dropbear[0].Interface="lan"
@@ -79,10 +120,13 @@ glinet,gl-sft1200)
 				uci set firewall.@zone[$i].input="REJECT"
 				uci set firewall.@zone[$i].forward="DROP"
 				wnets="$(uci -q get firewall.@zone[$i].network)"
-				case " $wnets " in
-					*" iphone "*) ;;
-					*) uci add_list firewall.@zone[$i].network="iphone" ;;
-				esac
+				for wnet in iphone usbwan; do
+					wnets="$(uci -q get firewall.@zone[$i].network)"
+					case " $wnets " in
+						*" $wnet "*) ;;
+						*) uci add_list firewall.@zone[$i].network="$wnet" ;;
+					esac
+				done
 			fi
 			i=$((i + 1))
 		done

@@ -19,7 +19,10 @@ It includes Wi-Fi, a WireGuard client, safe defaults, and easy restore to stock 
 - `ca-bundle`
 - `kmod-dsa-mxl-gsw1xx`, `kmod-phy-sf19a2890-usb`, `kmod-usb-dwc2`, `kmod-sf_smac`, `wpad-basic-mbedtls`, `iw`
 - `kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils` (iPhone USB tethering backup WAN)
+- `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ether` (Android USB tethering and USB Ethernet backup WAN)
 - `travelmate` + `luci-app-travelmate` (saved travel Wi-Fi uplinks and captive portal detection)
+- `https-dns-proxy` + `luci-app-https-dns-proxy` (DNS-over-HTTPS encrypted DNS)
+- `adblock-fast` + `luci-app-adblock-fast` (light ad and tracker blocking)
 - No heavy apps (Samba, extra themes, extra languages, or Wi-Fi debug memory tracking).
 
 ## Safe Defaults
@@ -84,12 +87,10 @@ sha256sum mtd*.bin > SHA256SUMS
 - **OFF:** Stops `wg0`, enables direct internet (`lan -> wan`), and turns the **white LED** on.
 - If `wg0` is not set up yet, the switch stays safely in direct mode.
 
-## iPhone USB Backup WAN
-1. Turn on **Personal Hotspot** on your iPhone.
-2. Plug the iPhone into the Opal USB port.
-3. Tap **Trust** on your iPhone and enter your passcode.
-4. The `iphone` interface (`eth1`, metric `30`) gets DHCP automatically.
-5. It takes over when `wan` / `wwan` is down, and works with the WireGuard side switch.
+## USB Backup WAN (iPhone, Android, or USB Ethernet)
+1. **iPhone:** Turn on **Personal Hotspot**, plug in via USB, and tap **Trust**. It uses `iphone` (`eth1`, metric `30`).
+2. **Android / USB Ethernet:** Turn on **USB tethering** (Android) or plug in a USB-to-Ethernet adapter. It uses `usbwan` (`usb0`, metric `30`).
+3. Both interfaces get DHCP automatically, take over when `wan` / `wwan` is down, and work with the WireGuard side switch.
 
 ## First-Boot Setup
 1. Set a root password under **System → Administration**.

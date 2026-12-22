@@ -26,6 +26,7 @@ We keep the full upstream Git history.
 ## Bundled Packages & Theme
 - **Jerrykuku** — [`luci-theme-argon`](https://github.com/jerrykuku/luci-theme-argon) `v2.4.8` (Apache-2.0 / MIT). Included as the default LuCI theme.
 - **Dirk Brenken** — `travelmate` (`GPL-3.0-or-later`) and `luci-app-travelmate` (`Apache-2.0`). Included for travel Wi-Fi uplink management.
+- **Stan Grishin** (`stangri`) — `https-dns-proxy`, `luci-app-https-dns-proxy`, `adblock-fast`, and `luci-app-adblock-fast` (`GPL-3.0-or-later` / `Apache-2.0`). Included for encrypted DNS and light ad blocking.
 
 ## Vendor Code, Blobs, and Reference
 - **Siflower** — [`Siflower/1806_SDK`](https://github.com/Siflower/1806_SDK). Original source for `sf_smac` and the `sf1688_*_fmac.bin` / RF binary blobs. Upstream notes these blobs have no explicit FOSS license file. We keep them unchanged.
@@ -46,4 +47,6 @@ We keep the full upstream Git history.
 - Patched `ipheth` to fix the TX URB race, recover RX errors, and make NCM optional (`913-net-usb-ipheth-recover-rx-errors-and-add-ncm-param.patch`).
 - Added UDP conntrack timeout tuning (`20-gl-sft1200-conntrack.conf`) and local DNS `notrack` (`20-dns-notrack.nft`).
 - Added `travelmate` + `luci-app-travelmate` with safe `radio0` / `wwan` defaults.
+- Added Android / USB Ethernet backup (`kmod-usb-net-rndis`, `kmod-usb-net-cdc-ether`, `usbwan` interface at metric `30`).
+- Added `https-dns-proxy` (IPv4 DoH default) and light `adblock-fast` (two small lists enabled, no duplicate DNS redirect).
 - Rewrote `README.md` and `CREDITS.md` in short, plain English.

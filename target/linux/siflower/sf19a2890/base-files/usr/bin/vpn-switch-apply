@@ -37,13 +37,15 @@ ensure_wan_metrics() {
 			fi
 		fi
 	done
-	if uci -q get network.iphone >/dev/null; then
-		m="$(uci -q get network.iphone.metric)"
-		if [ -z "$m" ] || [ "$m" = "0" ]; then
-			uci set network.iphone.metric=30
-			changed=1
+	for iface in iphone usbwan; do
+		if uci -q get "network.$iface" >/dev/null; then
+			m="$(uci -q get "network.$iface.metric")"
+			if [ -z "$m" ] || [ "$m" = "0" ]; then
+				uci set "network.$iface.metric=30"
+				changed=1
+			fi
 		fi
-	fi
+	done
 	[ "$changed" = "1" ] && uci commit network
 	return 0
 }
