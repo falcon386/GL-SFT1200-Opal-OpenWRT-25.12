@@ -1395,7 +1395,8 @@ struct siwifi_mod_params hb_mod_param = {
 struct siwifi_mod_params lb_mod_param = {
     .is_hb = false,
     .ht_on = true,
-    .vht_on = true,
+    /* 2.4 GHz LMAC rejects VHT (mode 4); keep VHT on 5 GHz only. */
+    .vht_on = false,
     .he_on = true,
     .mcs_map = IEEE80211_VHT_MCS_SUPPORT_0_9,
     .he_mcs_map = IEEE80211_HE_MCS_SUPPORT_0_11,

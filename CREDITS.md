@@ -36,4 +36,5 @@ We keep the full upstream Git history.
   - `SFUMAC_WIFI_ATE_TOOLS` stays on because `siwifi_tx.c` needs `ate_env`.
 - Set default LAN IP to `192.168.8.1` when still at stock `192.168.1.1`.
 - Added generic side-switch WireGuard toggle (`vpn-switch-apply`, `BTN_0`, `vpn-switch` init).
+- Turned off 2.4 GHz VHT in `sf_smac` (`lb_mod_param.vht_on = false`) to fix LMAC `mode (4)` TX drops.
 - Rewrote `README.md` and `CREDITS.md` in short, plain English.
