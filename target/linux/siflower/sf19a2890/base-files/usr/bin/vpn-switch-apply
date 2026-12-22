@@ -25,6 +25,22 @@ set_leds() {
 	fi
 }
 
+ensure_wan_metrics() {
+	# Keep wan/wwan above wg0 (metric 0) so wg0 down never deletes the default route.
+	changed=0
+	for iface in wan wan6 wwan; do
+		if uci -q get "network.$iface" >/dev/null; then
+			m="$(uci -q get "network.$iface.metric")"
+			if [ -z "$m" ] || [ "$m" = "0" ]; then
+				uci set "network.$iface.metric=20"
+				changed=1
+			fi
+		fi
+	done
+	[ "$changed" = "1" ] && uci commit network
+	return 0
+}
+
 ensure_wg_firewall() {
 	if ! uci -q get firewall.wg >/dev/null; then
 		uci set firewall.wg=zone
@@ -57,6 +73,7 @@ set_lan_wan_forward() {
 }
 
 apply_on() {
+	ensure_wan_metrics
 	if ! uci -q get network.wg0 >/dev/null; then
 		logger -t vpn-switch "wg0 not configured; staying in direct mode"
 		set_lan_wan_forward "1"
@@ -64,6 +81,7 @@ apply_on() {
 			uci set firewall.lan_wg.enabled="0"
 		fi
 		uci commit firewall
+		ubus call network reload >/dev/null 2>&1 || true
 		/etc/init.d/firewall reload >/dev/null 2>&1 || true
 		set_leds off
 		exit 0
@@ -77,6 +95,7 @@ apply_on() {
 	uci set network.wg0.disabled="0"
 	uci commit network
 
+	ubus call network reload >/dev/null 2>&1 || true
 	/etc/init.d/firewall reload >/dev/null 2>&1 || true
 	ifup wg0 >/dev/null 2>&1 || true
 	set_leds on
@@ -89,6 +108,7 @@ apply_off() {
 		uci set network.wg0.disabled="1"
 		uci commit network
 	fi
+	ensure_wan_metrics
 
 	if uci -q get firewall.lan_wg >/dev/null; then
 		uci set firewall.lan_wg.enabled="0"
@@ -96,6 +116,7 @@ apply_off() {
 	set_lan_wan_forward "1"
 	uci commit firewall
 
+	ubus call network reload >/dev/null 2>&1 || true
 	/etc/init.d/firewall reload >/dev/null 2>&1 || true
 	set_leds off
 	logger -t vpn-switch "VPN mode OFF (direct internet)"
