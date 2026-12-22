@@ -1,5 +1,8 @@
 . /lib/functions.sh
 
+# Skip if wireless config already exists (safe on sysupgrade).
+[ -s /etc/config/wireless ] && exit 0
+
 case "$(board_name)" in
 glinet,gl-sft1200)
 	# Make default radio config. Keep Wi-Fi off until user sets a password.
