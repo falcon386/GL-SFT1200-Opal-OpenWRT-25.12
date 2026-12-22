@@ -22,6 +22,11 @@ glinet,gl-sft1200)
 	done
 	[ "$net_changed" = "1" ] && uci commit network
 
+	# Comment out the missing upstream siflower target feed so apk update has no 404.
+	if [ -f /etc/apk/repositories.d/distfeeds.list ]; then
+		sed -i 's|^\(https://.*targets/siflower/sf19a2890/.*\)|# \1|' /etc/apk/repositories.d/distfeeds.list
+	fi
+
 	# Enable side-switch WireGuard toggle service at boot.
 	/etc/init.d/vpn-switch enable 2>/dev/null || true
 
