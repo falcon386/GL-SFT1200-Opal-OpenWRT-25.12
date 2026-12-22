@@ -1,14 +1,27 @@
 #!/bin/sh
 # Toggle WireGuard VPN mode using the GL-SFT1200 side switch.
 
+set_led() {
+	led="$1"
+	state="$2"
+	[ -d "$led" ] || return 0
+	[ -w "$led/trigger" ] && echo none > "$led/trigger" 2>/dev/null || true
+	if [ "$state" = "on" ]; then
+		max="$(cat "$led/max_brightness" 2>/dev/null || echo 1)"
+		[ -w "$led/brightness" ] && echo "$max" > "$led/brightness"
+	else
+		[ -w "$led/brightness" ] && echo 0 > "$led/brightness"
+	fi
+}
+
 set_leds() {
 	mode="$1"
 	if [ "$mode" = "on" ]; then
-		[ -w /sys/class/leds/blue:status/brightness ] && echo 1 > /sys/class/leds/blue:status/brightness
-		[ -w /sys/class/leds/white:status/brightness ] && echo 0 > /sys/class/leds/white:status/brightness
+		set_led /sys/class/leds/blue:status on
+		set_led /sys/class/leds/white:status off
 	else
-		[ -w /sys/class/leds/blue:status/brightness ] && echo 0 > /sys/class/leds/blue:status/brightness
-		[ -w /sys/class/leds/white:status/brightness ] && echo 1 > /sys/class/leds/white:status/brightness
+		set_led /sys/class/leds/blue:status off
+		set_led /sys/class/leds/white:status on
 	fi
 }
 
