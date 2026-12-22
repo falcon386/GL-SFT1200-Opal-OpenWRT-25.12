@@ -34,4 +34,6 @@ We keep the full upstream Git history.
 - Added `configs/sft1200-minimal-wg.config` and `scripts/build-sft1200.sh`.
   - `SFSMAC_DBGINFO_ALLOCS` is off to save memory.
   - `SFUMAC_WIFI_ATE_TOOLS` stays on because `siwifi_tx.c` needs `ate_env`.
+- Set default LAN IP to `192.168.8.1` when still at stock `192.168.1.1`.
+- Added generic side-switch WireGuard toggle (`vpn-switch-apply`, `BTN_0`, `vpn-switch` init).
 - Rewrote `README.md` and `CREDITS.md` in short, plain English.

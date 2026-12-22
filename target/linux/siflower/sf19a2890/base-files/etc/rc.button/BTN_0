@@ -1,0 +1,13 @@
+#!/bin/sh
+# Run VPN mode change when the side switch moves.
+
+case "$ACTION" in
+	pressed)
+		/usr/bin/vpn-switch-apply on &
+		;;
+	released)
+		/usr/bin/vpn-switch-apply off &
+		;;
+esac
+
+return 0

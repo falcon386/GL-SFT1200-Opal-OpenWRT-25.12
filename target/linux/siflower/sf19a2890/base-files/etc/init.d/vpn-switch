@@ -1,0 +1,8 @@
+#!/bin/sh /etc/rc.common
+# Sync VPN mode to the side switch position at boot.
+
+START=96
+
+start() {
+	/usr/bin/vpn-switch-apply sync
+}

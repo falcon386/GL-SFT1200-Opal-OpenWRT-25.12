@@ -2,6 +2,16 @@
 
 case "$(board_name)" in
 glinet,gl-sft1200)
+	# Set default LAN IP to 192.168.8.1 if still at stock 192.168.1.1.
+	cur_ip="$(uci -q get network.lan.ipaddr)"
+	if [ "$cur_ip" = "192.168.1.1" ] || [ "$cur_ip" = "192.168.1.1/24" ]; then
+		uci set network.lan.ipaddr="192.168.8.1"
+		uci commit network
+	fi
+
+	# Enable side-switch WireGuard toggle service at boot.
+	/etc/init.d/vpn-switch enable 2>/dev/null || true
+
 	# Allow SSH on LAN only.
 	if uci -q get dropbear.@dropbear[0] >/dev/null; then
 		uci set dropbear.@dropbear[0].Interface="lan"

@@ -27,6 +27,8 @@ It includes Wi-Fi, a WireGuard client, safe defaults, and easy restore to stock 
 - Firewall turns on SYN flood protection and drops invalid packets.
 - Firewall sets WAN input to `REJECT` and WAN forward to `DROP`.
 - `u-boot`, `u-boot-env`, and `factory` partitions are **read-only** in DTS.
+- Default LAN IP is `192.168.8.1` (avoids clashes with `192.168.1.x` Wi-Fi networks).
+- Side switch toggles WireGuard `wg0` with a kill-switch and blue/white LED status.
 - No personal keys or passwords are in this repo.
 
 ## Build
@@ -65,13 +67,19 @@ sha256sum mtd*.bin > SHA256SUMS
 6. Upload `openwrt-siflower-sf19a2890-glinet_gl-sft1200-squashfs-factory.img`.
 7. Wait 3 minutes for the router to restart.
 8. Set your computer back to DHCP.
-9. Open `https://192.168.1.1/` and accept the local certificate.
+9. Open `https://192.168.8.1/` and accept the local certificate.
+   *(Note: U-Boot recovery still uses `http://192.168.1.1/`.)*
 
 ## Restore Stock GL.iNet Firmware
 1. Follow steps 1–5 in **Flash OpenWrt (U-Boot Recovery)**.
 2. Upload an official GL.iNet SFT1200 `.img` file.
 3. Wait 3 minutes for the router to restart.
 4. Set your computer back to DHCP. Open `http://192.168.8.1/`.
+
+## Side Switch (WireGuard VPN Toggle)
+- **ON (active-low side):** Starts `wg0`, turns on the kill-switch (`lan -> wg` only), and turns the **blue LED** on.
+- **OFF:** Stops `wg0`, enables direct internet (`lan -> wan`), and turns the **white LED** on.
+- If `wg0` is not set up yet, the switch stays safely in direct mode.
 
 ## First-Boot Setup
 1. Set a root password under **System → Administration**.
