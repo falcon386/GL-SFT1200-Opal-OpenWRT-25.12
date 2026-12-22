@@ -19,7 +19,8 @@ It includes Wi-Fi, a WireGuard client, safe defaults, and easy restore to stock 
 - `ca-bundle`
 - `kmod-dsa-mxl-gsw1xx`, `kmod-phy-sf19a2890-usb`, `kmod-usb-dwc2`, `kmod-sf_smac`, `wpad-basic-mbedtls`, `iw`
 - `kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils` (iPhone USB tethering backup WAN)
-- No extra apps (`travelmate`, Samba, extra themes, extra languages, or Wi-Fi debug memory tracking).
+- `travelmate` + `luci-app-travelmate` (saved travel Wi-Fi uplinks and captive portal detection)
+- No heavy apps (Samba, extra themes, extra languages, or Wi-Fi debug memory tracking).
 
 ## Safe Defaults
 - Wi-Fi starts **off** until you set a WPA2 or WPA3 password.
@@ -27,6 +28,7 @@ It includes Wi-Fi, a WireGuard client, safe defaults, and easy restore to stock 
 - Web UI forces **HTTPS** and blocks non-LAN requests.
 - Firewall turns on SYN flood protection and drops invalid packets.
 - Firewall sets WAN input to `REJECT` and WAN forward to `DROP`.
+- Local LAN-to-router UDP DNS skips conntrack (`20-dns-notrack.nft`).
 - `u-boot`, `u-boot-env`, and `factory` partitions are **read-only** in DTS.
 - Default LAN IP is `192.168.8.1` (avoids clashes with `192.168.1.x` Wi-Fi networks).
 - Side switch toggles WireGuard `wg0` with a kill-switch and blue/white LED status.

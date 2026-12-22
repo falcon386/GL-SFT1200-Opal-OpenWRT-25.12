@@ -23,8 +23,9 @@ We keep the full upstream Git history.
 ## Upstream OpenWrt Contributors
 - OpenWrt Siflower (`target/linux/siflower`) and `mxl-gsw1xx` DSA authors, including Daniel Golle (`dangowrt`) and Chuanhong Guo. See Git history and patch files for full names.
 
-## Bundled Theme
+## Bundled Packages & Theme
 - **Jerrykuku** — [`luci-theme-argon`](https://github.com/jerrykuku/luci-theme-argon) `v2.4.8` (Apache-2.0 / MIT). Included as the default LuCI theme.
+- **Dirk Brenken** — `travelmate` (`GPL-3.0-or-later`) and `luci-app-travelmate` (`Apache-2.0`). Included for travel Wi-Fi uplink management.
 
 ## Vendor Code, Blobs, and Reference
 - **Siflower** — [`Siflower/1806_SDK`](https://github.com/Siflower/1806_SDK). Original source for `sf_smac` and the `sf1688_*_fmac.bin` / RF binary blobs. Upstream notes these blobs have no explicit FOSS license file. We keep them unchanged.
@@ -42,4 +43,7 @@ We keep the full upstream Git history.
 - Blocked 2.4 GHz VHT in `sf_smac` (`siwifi_mpw0.c`, `siwifi_main.c`, `siwifi_msg_tx.c`, `siwifi_msg_rx.c`) to stop LMAC `mode (4)` TX drops.
 - Bundled `luci-theme-argon` `v2.4.8` as the default LuCI theme.
 - Added iPhone USB tethering (`kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils`, backup `iphone` interface at metric `30`).
+- Patched `ipheth` to fix the TX URB race, recover RX errors, and make NCM optional (`913-net-usb-ipheth-recover-rx-errors-and-add-ncm-param.patch`).
+- Added UDP conntrack timeout tuning (`20-gl-sft1200-conntrack.conf`) and local DNS `notrack` (`20-dns-notrack.nft`).
+- Added `travelmate` + `luci-app-travelmate` with safe `radio0` / `wwan` defaults.
 - Rewrote `README.md` and `CREDITS.md` in short, plain English.

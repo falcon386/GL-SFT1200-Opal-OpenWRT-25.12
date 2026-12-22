@@ -40,6 +40,22 @@ glinet,gl-sft1200)
 	/etc/init.d/vpn-switch enable 2>/dev/null || true
 	/etc/init.d/usbmuxd enable 2>/dev/null || true
 
+	# Set safe Travelmate defaults (2.4 GHz radio0, wwan, VPN hook off) if not yet configured.
+	if uci -q get travelmate.global >/dev/null; then
+		if [ -z "$(uci -q get travelmate.global.trm_iface)" ]; then
+			uci set travelmate.global.trm_enabled="0"
+			uci set travelmate.global.trm_iface="wwan"
+			uci set travelmate.global.trm_radio="radio0"
+			uci set travelmate.global.trm_vpn="0"
+			uci set travelmate.global.trm_captive="1"
+			uci set travelmate.global.trm_proactive="0"
+			uci set travelmate.global.trm_netcheck="0"
+			uci set travelmate.global.trm_maxretry="3"
+			uci set travelmate.global.trm_timeout="60"
+			uci commit travelmate
+		fi
+	fi
+
 	# Allow SSH on LAN only.
 	if uci -q get dropbear.@dropbear[0] >/dev/null; then
 		uci set dropbear.@dropbear[0].Interface="lan"
