@@ -37,6 +37,13 @@ ensure_wan_metrics() {
 			fi
 		fi
 	done
+	if uci -q get network.iphone >/dev/null; then
+		m="$(uci -q get network.iphone.metric)"
+		if [ -z "$m" ] || [ "$m" = "0" ]; then
+			uci set network.iphone.metric=30
+			changed=1
+		fi
+	fi
 	[ "$changed" = "1" ] && uci commit network
 	return 0
 }

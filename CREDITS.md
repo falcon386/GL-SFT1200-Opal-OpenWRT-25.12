@@ -41,4 +41,5 @@ We keep the full upstream Git history.
 - Added generic side-switch WireGuard toggle (`vpn-switch-apply`, `BTN_0`, `vpn-switch` init).
 - Blocked 2.4 GHz VHT in `sf_smac` (`siwifi_mpw0.c`, `siwifi_main.c`, `siwifi_msg_tx.c`, `siwifi_msg_rx.c`) to stop LMAC `mode (4)` TX drops.
 - Bundled `luci-theme-argon` `v2.4.8` as the default LuCI theme.
+- Added iPhone USB tethering (`kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils`, backup `iphone` interface at metric `30`).
 - Rewrote `README.md` and `CREDITS.md` in short, plain English.

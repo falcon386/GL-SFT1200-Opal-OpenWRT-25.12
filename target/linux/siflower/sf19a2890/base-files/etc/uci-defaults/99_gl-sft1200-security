@@ -20,6 +20,15 @@ glinet,gl-sft1200)
 			fi
 		fi
 	done
+
+	# Add iPhone USB tethering backup WAN (metric 30) if missing.
+	if ! uci -q get network.iphone >/dev/null; then
+		uci set network.iphone=interface
+		uci set network.iphone.proto="dhcp"
+		uci set network.iphone.device="eth1"
+		uci set network.iphone.metric="30"
+		net_changed=1
+	fi
 	[ "$net_changed" = "1" ] && uci commit network
 
 	# Comment out the missing upstream siflower target feed so apk update has no 404.
@@ -27,8 +36,9 @@ glinet,gl-sft1200)
 		sed -i 's|^\(https://.*targets/siflower/sf19a2890/.*\)|# \1|' /etc/apk/repositories.d/distfeeds.list
 	fi
 
-	# Enable side-switch WireGuard toggle service at boot.
+	# Enable side-switch WireGuard toggle and iPhone USB helper at boot.
 	/etc/init.d/vpn-switch enable 2>/dev/null || true
+	/etc/init.d/usbmuxd enable 2>/dev/null || true
 
 	# Allow SSH on LAN only.
 	if uci -q get dropbear.@dropbear[0] >/dev/null; then
@@ -43,7 +53,7 @@ glinet,gl-sft1200)
 		uci commit uhttpd
 	fi
 
-	# Turn on SYN flood limit, drop bad packets, and block WAN input.
+	# Turn on SYN flood limit, drop bad packets, block WAN input, and add iphone to wan zone.
 	if uci -q get firewall.@defaults[0] >/dev/null; then
 		uci set firewall.@defaults[0].synflood_protect="1"
 		uci set firewall.@defaults[0].drop_invalid="1"
@@ -52,6 +62,11 @@ glinet,gl-sft1200)
 			if [ "$(uci -q get firewall.@zone[$i].name)" = "wan" ]; then
 				uci set firewall.@zone[$i].input="REJECT"
 				uci set firewall.@zone[$i].forward="DROP"
+				wnets="$(uci -q get firewall.@zone[$i].network)"
+				case " $wnets " in
+					*" iphone "*) ;;
+					*) uci add_list firewall.@zone[$i].network="iphone" ;;
+				esac
 			fi
 			i=$((i + 1))
 		done
