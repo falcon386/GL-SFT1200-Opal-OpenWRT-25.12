@@ -77,8 +77,5 @@ sha256sum mtd*.bin > SHA256SUMS
 3. Open **Network → Wireless**. Set your country code, pick WPA2 or WPA3, set a strong password, and enable each radio.
 4. Open **Network → Interfaces**. Add a **WireGuard VPN** interface, import your config, and assign it to a `wg` firewall zone with masquerading on.
 
-## Docs Rule
-Keep all docs, comments, and descriptions short, simple, and plain (about 80% ASD-STE100 style).
-
 ## License
 OpenWrt is licensed under `GPL-2.0-only`. See [CREDITS.md](CREDITS.md) and [LICENSES/](LICENSES/).
