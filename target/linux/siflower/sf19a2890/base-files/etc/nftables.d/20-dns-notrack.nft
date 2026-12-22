@@ -1,0 +1,10 @@
+# Skip conntrack for local LAN-to-router UDP DNS queries and replies.
+chain dns_notrack_prerouting {
+	type filter hook prerouting priority raw; policy accept;
+	iifname "br-lan" fib daddr type local udp dport 53 counter notrack comment "Skip conntrack for LAN-to-router UDP DNS"
+}
+
+chain dns_notrack_output {
+	type filter hook output priority raw; policy accept;
+	oifname "br-lan" udp sport 53 counter notrack comment "Skip conntrack for router-to-LAN UDP DNS"
+}
