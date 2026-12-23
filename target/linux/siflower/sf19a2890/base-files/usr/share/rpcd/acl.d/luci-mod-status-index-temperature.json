@@ -1,0 +1,14 @@
+{
+	"luci-mod-status-index-temperature": {
+		"description": "Grant read access to Siflower RF temperature sensors",
+		"read": {
+			"file": {
+				"/sys/kernel/debug/aetnensis/temperature": [ "read" ],
+				"/sys/kernel/debug/aetnensis/temperature_surface": [ "read" ]
+			},
+			"ubus": {
+				"file": [ "read" ]
+			}
+		}
+	}
+}
